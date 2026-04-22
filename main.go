@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"sync"
+	"time"
 )
 
 var (
@@ -51,7 +53,10 @@ func (e *EletricTruck) UnloadCargo() error {
 
 // processTruck handles the loading and unloading of a truck
 func processTruck(truck Truck) error {
-	fmt.Printf("processing truck %+v\n", truck)
+	fmt.Printf("Start processing truck %+v\n", truck)
+
+	// Simulate some processing time
+	time.Sleep(time.Second)
 
 	if err := truck.LoadCargo(); err != nil {
 		return fmt.Errorf("Error loading cargo: %w", err)
@@ -60,19 +65,45 @@ func processTruck(truck Truck) error {
 	if err := truck.UnloadCargo(); err != nil {
 		return fmt.Errorf("Error unload cargo: %w", err)
 	}
+	fmt.Printf("Finished processing truck %+v \n", truck)
 	return nil
 
 }
 
-func main() {
-	t := NormalTruck{cargo: 0}
+// processFleet demostrates concurrent processing of multiple trucks
+func processFleet(trucks []Truck) error {
+	var wg sync.WaitGroup
 
-	fillTruckCargo(&t)
+	for _, t := range trucks {
+		wg.Add(1)
 
-	log.Println(t)
+		go func(t Truck) {
+			if err := processTruck(t); err != nil {
+				log.Println(err)
+			}
+			wg.Done()
+		}(t)
+	}
 
+	wg.Wait()
+	return nil
 }
 
-func fillTruckCargo(t *NormalTruck) {
-	t.cargo = 100
+func main() {
+	fleet := []Truck{
+		&NormalTruck{id: "NT1", cargo: 0},
+		&EletricTruck{id: "ET1", cargo: 0, battery: 100},
+		&NormalTruck{id: "NT2", cargo: 0},
+		&EletricTruck{id: "ET2", cargo: 0, battery: 100},
+	}
+
+	// Process all trucks concurrently
+	if err := processFleet(fleet); err != nil {
+		fmt.Printf("Error processing fleet: %v\n", err)
+		return
+	}
+
+	fmt.Println("All trucks processed successsfully!")
+
+
 }
