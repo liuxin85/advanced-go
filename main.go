@@ -58,6 +58,9 @@ func (e *EletricTruck) UnloadCargo() error {
 
 // processTruck handles the loading and unloading of a truck
 func processTruck(ctx context.Context, truck Truck) error {
+
+	return ErrTruckNotFound
+
 	fmt.Printf("Start processing truck %+v\n", truck)
 
 	ctx, cancel := context.WithTimeout(ctx, time.Second*2)
@@ -87,20 +90,34 @@ func processTruck(ctx context.Context, truck Truck) error {
 // processFleet demostrates concurrent processing of multiple trucks
 func processFleet(ctx context.Context, trucks []Truck) error {
 	var wg sync.WaitGroup
+	errorsChan := make(chan error, len(trucks))
 
 	for _, t := range trucks {
 		wg.Add(1)
 
 		go func(t Truck) {
 			if err := processTruck(ctx, t); err != nil {
-				log.Println(err)
+				errorsChan <- err
 			}
 			wg.Done()
 		}(t)
 	}
 
 	wg.Wait()
+	close(errorsChan)
+
+	var errs []error
+	for err := range errorsChan {
+		log.Printf("Error processing truck: %v\n", err)
+		errs = append(errs, err)
+	}
+
+	if len(errs) > 0 {
+		return fmt.Errorf("feet processing had %d errors", len(errs))
+	}
+
 	return nil
+
 }
 
 func main() {
@@ -113,6 +130,7 @@ func main() {
 		&EletricTruck{id: "ET1", cargo: 0, battery: 100},
 		&NormalTruck{id: "NT2", cargo: 0},
 		&EletricTruck{id: "ET2", cargo: 0, battery: 100},
+		&NormalTruck{id: "NT1", cargo: 0},
 	}
 
 	// Process all trucks concurrently
