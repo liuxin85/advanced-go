@@ -59,8 +59,6 @@ func (e *EletricTruck) UnloadCargo() error {
 // processTruck handles the loading and unloading of a truck
 func processTruck(ctx context.Context, truck Truck) error {
 
-	return ErrTruckNotFound
-
 	fmt.Printf("Start processing truck %+v\n", truck)
 
 	ctx, cancel := context.WithTimeout(ctx, time.Second*2)
@@ -121,6 +119,12 @@ func processFleet(ctx context.Context, trucks []Truck) error {
 }
 
 func main() {
+
+	// Maps
+	m := make(map[string]int)
+
+	delete(m, "a")
+
 	ctx := context.Background()
 
 	ctx = context.WithValue(ctx, UserIDKey, 42)
